@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LP Practice</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+--bg:#f1f5f3;--card:#fff;--ink:#17302b;--mute:#5d726c;--line:#cfdad5;--acc:#1f4fd8;--ok:#1c7d4f;--bad:#c23b2e;--okbg:#e4f4ea;--badbg:#fbe9e6;--grid:#dde7e2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a17;--card:#16241f;--ink:#e3eee9;--mute:#93a9a1;--line:#2c4039;--acc:#7fa2ff;--ok:#5fcf93;--bad:#ff8d80;--okbg:#14301f;--badbg:#3a1b17;--grid:#1c2e28}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a17;--card:#16241f;--ink:#e3eee9;--mute:#93a9a1;--line:#2c4039;--acc:#7fa2ff;--ok:#5fcf93;--bad:#ff8d80;--okbg:#14301f;--badbg:#3a1b17;--grid:#1c2e28}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 1.7rem/1.2 Charter,"Iowan Old Style",Georgia,serif;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 16px}
+#nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+#nav button{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 .95rem system-ui;cursor:pointer}
+#nav button.cur{border:2px solid var(--acc)}
+#nav button.done{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+#nav button.half{border-style:dashed;border-color:var(--ok)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+.paper{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;border-left:4px solid var(--acc)}
+h2{font:700 1.25rem/1.3 Charter,Georgia,serif;margin:0 0 8px}
+h3{font:700 1.05rem/1.3 system-ui;margin:0 0 10px}
+table.t{border-collapse:collapse;margin:10px 0;background:var(--card);font-size:.95rem}
+.t th,.t td{border:1px solid var(--line);padding:5px 10px;text-align:center}
+.t td:first-child,.t th:first-child{text-align:left}
+.t th{background:var(--bg)}
+.def{color:var(--mute);font-size:.93rem;margin:6px 0 0}
+label{font-size:.9rem;color:var(--mute)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ob,.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+.ob input,.row input.a{width:72px}
+.row input.rhs{width:92px}
+.row .lbl{font-size:.85rem;color:var(--mute)}
+.btn{border:0;border-radius:8px;padding:9px 16px;font:600 .95rem system-ui;cursor:pointer;background:var(--acc);color:#fff}
+:root[data-theme="dark"] .btn{color:#0f1a17}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#0f1a17}}
+.btn.alt{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.btn.x{padding:4px 9px;background:transparent;color:var(--mute);border:1px solid var(--line)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.res{margin-top:12px;padding:10px 12px;border-radius:8px;display:none}
+.res.ok{display:block;background:var(--okbg);border:1px solid var(--ok)}
+.res.bad{display:block;background:var(--badbg);border:1px solid var(--bad)}
+.res ul{margin:6px 0 0;padding-left:20px}
+.ans{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.ans div{display:flex;flex-direction:column}.ans input{width:130px}
+.rev{white-space:pre-wrap;font-size:.93rem}
+footer{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+<h1>LP Practice</h1>
+<p class="sub" id="score"></p>
+<div id="nav"></div>
+<div id="app"></div>
+<footer><span>Non-negativity (X, Y ≥ 0) is added for you.</span><button class="btn x" id="reset">Reset progress</button></footer>
+</main>
+<script>
+// k: [label, coefficients, operator, rhs]
+const P=[
+{t:"Furniture workshop",v:["X","Y"],d:"X = tables, Y = chairs per week",m:1,c:[50,40],k:[["Carpentry",[3,2],"≤",120],["Finishing",[1,1],"≤",50]],
+s:`A workshop makes tables and chairs.
+|Resource|Table|Chair|Available per week|
+|Carpentry (h)|3|2|**at most** 120|
+|Finishing (h)|1|1|**at most** 50|
+|**Profit** ($/unit)|50|40||
+The owner wants to **maximize** the weekly **profit**.`},
+{t:"Bakery",v:["X","Y"],d:"X = cakes, Y = boxes of cookies per day",m:1,c:[8,4],k:[["Flour",[500,300],"≤",30000],["Sugar",[200,80],"≤",10000]],
+s:`A bakery makes cakes and boxes of cookies.
+|Resource|Cake|Box|Available per day|
+|Flour (g)|500|300|**only** 30 kg|
+|Sugar (g)|200|80|**only** 10 kg|
+|**Profit** ($)|8|4||
+**Maximize** the daily **profit**. Convert kg to g.`},
+{t:"Shoe factory",v:["X","Y"],d:"X = pairs of sandals, Y = pairs of boots per month",m:1,c:[15,40],k:[["Labor",[2,4],"≤",400],["Leather",[1,3],"≤",240],["Boots demand",[0,1],"≤",70]],
+s:`A shoe factory makes sandals and boots.
+|Resource|Sandals|Boots|Available per month|
+|Labor (h)|2|4|**at most** 400|
+|Leather (m²)|1|3|**at most** 240|
+|**Profit** ($/pair)|15|40||
+**No more than** 70 pairs of boots can be sold per month. **Maximize** **profit**.`},
+{t:"Smartphones",v:["P","Q"],d:"P, Q = units of each model per week",m:1,c:[70,60],k:[["Assembly",[3,2],"≤",600],["Testing",[1,2],"≤",400],["Demand for P",[1,0],"≤",150]],
+s:`A company assembles phone models P and Q.
+|Resource|P|Q|Available per week|
+|Assembly (h)|3|2|**maximum** 600|
+|Testing (h)|1|2|**maximum** 400|
+|**Profit** ($/unit)|70|60||
+**No more than** 150 units of P can be sold per week. **Maximize** **profit**.`},
+{t:"Farmer",v:["X","Y"],d:"X = acres of wheat, Y = acres of corn",m:1,c:[200,250],k:[["Land",[1,1],"≤",50],["Budget",[50,40],"≤",2400],["Labor",[2,3],"≤",120]],
+s:`A farmer has **50 acres** for wheat and corn. Wheat costs $50 per acre to plant and corn costs $40; the **budget** is $2,400. Wheat needs 2 worker-days per acre and corn needs 3; **only** 120 worker-days are **available**. The **profit** is $200 per acre of wheat and $250 per acre of corn. **Maximize** the total **profit**.`},
+{t:"Hospital meal",v:["X","Y"],d:"X = units of F1, Y = units of F2",m:0,c:[3,2],k:[["Protein",[4,2],"≥",20],["Calcium",[2,3],"≥",18]],
+s:`A hospital meal uses foods F1 and F2.
+|Nutrient|F1|F2|Requirement|
+|Protein (units)|4|2|**at least** 20|
+|Calcium (units)|2|3|**at least** 18|
+|**Cost** ($/unit)|3|2||
+**Minimize** the **cost** of the meal.`},
+{t:"Juice blend",v:["X","Y"],d:"X = liters of orange, Y = liters of apple",m:0,c:[2.5,1.8],k:[["Vitamin C",[30,10],"≥",600],["Sugar",[10,15],"≤",450],["Volume",[1,1],"≥",25]],
+s:`A juice batch blends orange and apple juice (data per liter).
+|Nutrient|Orange|Apple|Per batch|
+|Vitamin C (mg)|30|10|**at least** 600|
+|Sugar (g)|10|15|**at most** 450|
+|**Cost** ($)|2.50|1.80||
+The batch volume must be **at least** 25 liters. **Minimize** the **cost** of one batch.`},
+{t:"Fertilizer",v:["X","Y"],d:"X = kg of R1, Y = kg of R2 per bag",m:0,c:[5,4],k:[["Nitrogen",[0.4,0.2],"≥",8],["Phosphorus",[0.1,0.3],"≥",6]],
+s:`A fertilizer bag mixes raw materials R1 and R2 (data per kg).
+|Nutrient (kg)|R1|R2|Per bag|
+|Nitrogen|0.40|0.20|**at least** 8|
+|Phosphorus|0.10|0.30|**at least** 6|
+|**Cost** ($/kg)|5|4||
+**Minimize** the **cost** of one bag.`},
+{t:"School buses",v:["X","Y"],d:"X = large buses, Y = small buses",m:0,c:[300,200],k:[["Students",[50,30],"≥",420],["Large buses available",[1,0],"≤",6],["Total buses",[1,1],"≤",12]],
+s:`A school rents buses for **at least** 420 students. A large bus carries 50 students and costs $300; a small bus carries 30 and costs $200. **Only** 6 large buses are **available**, and **at most** 12 buses can be supervised. **Minimize** the rental **cost**.`},
+{t:"Call center",v:["X","Y"],d:"X = full-time operators, Y = part-time operators",m:0,c:[80,36],k:[["Operator-hours",[8,4],"≥",240],["Full-time minimum",[1,0],"≥",12],["Part-time limit",[0,1],"≤",40]],
+s:`A call center hires full-time operators (8 h/day, paid $80/day) and part-time operators (4 h/day, paid $36/day). It needs **at least** 240 operator-hours per day and **at least** 12 full-time operators. Part-time operators **cannot exceed** 40. **Minimize** the daily wage **cost**.`},
+{t:"Three products",v:["X1","X2","X3"],d:"X1, X2, X3 = units of A, B, C",m:1,c:[10,12,9],k:[["Labor",[2,3,1],"≤",400],["Steel",[4,1,2],"≤",500],["Plastic",[1,2,3],"≤",450]],
+s:`A factory makes products A, B and C.
+|Resource|A|B|C|Available|
+|Labor (h)|2|3|1|**at most** 400|
+|Steel (kg)|4|1|2|**at most** 500|
+|Plastic (kg)|1|2|3|**at most** 450|
+|**Profit** ($/unit)|10|12|9||
+**Maximize** total **profit**. (Part a only.)`},
+{t:"Three chair types",v:["X1","X2","X3"],d:"X1, X2, X3 = standard, deluxe, premium chairs",m:1,c:[25,40,65],k:[["Wood",[0.5,0.8,1.2],"≤",90],["Labor",[2,3,5],"≤",400],["Standard minimum",[1,0,0],"≥",20],["Premium maximum",[0,0,1],"≤",50]],
+s:`A company produces three chair types.
+|Resource|Standard|Deluxe|Premium|Available|
+|Wood (m³)|0.5|0.8|1.2|**at most** 90|
+|Labor (h)|2|3|5|**at most** 400|
+|**Profit** ($)|25|40|65||
+**At least** 20 standard chairs and **at most** 50 premium chairs are needed. **Maximize** **profit**. (Part a only.)`},
+{t:"Two machines",v:["X1","X2","X3"],d:"X1, X2, X3 = units of each product per week",m:1,c:[6,8,5],k:[["Machine M1",[5,4,6],"≤",3000],["Machine M2",[3,7,2],"≤",2800],["X1 minimum",[1,0,0],"≥",100],["X2 lower bound",[0,1,0],"≥",50],["X2 upper bound",[0,1,0],"≤",120],["X3 maximum",[0,0,1],"≤",200]],
+s:`A plant makes X1, X2 and X3 on two machines (minutes per unit).
+|Machine|X1|X2|X3|Available per week|
+|M1|5|4|6|**at most** 3,000|
+|M2|3|7|2|**at most** 2,800|
+|**Profit** ($)|6|8|5||
+**At least** 100 units of X1, **between** 50 and 120 units of X2, and **no more than** 200 units of X3. **Maximize** **profit**. (Part a only.)`},
+{t:"Three mines",v:["X1","X2","X3"],d:"X1, X2, X3 = days each mine operates",m:0,c:[2000,1800,1500],k:[["High-grade",[4,1,2],"≥",80],["Medium-grade",[2,3,2],"≥",60],["Low-grade",[1,5,2],"≥",50]],
+s:`A company operates three mines.
+|Output per day (t)|Mine 1|Mine 2|Mine 3|Requirement|
+|High-grade|4|1|2|**at least** 80|
+|Medium-grade|2|3|2|**at least** 60|
+|Low-grade|1|5|2|**at least** 50|
+|**Cost** ($/day)|2,000|1,800|1,500||
+**Minimize** the operating **cost**. (Part a only.)`},
+{t:"Sales share",v:["X","Y"],d:"X, Y = units of A, B per day",m:1,c:[30,45],k:[["Share of A",[0.4,-0.6],"≥",0],["Demand for A",[1,0],"≤",120],["Raw material",[2,5],"≤",300]],
+s:`A company makes products A and B. Sales of A must be **at least** 60% of total sales. It **cannot sell more than** 120 units of A per day. A raw material is limited to **at most** 300 lb per day: 2 lb per unit of A and 5 lb per unit of B. The **profit** is $30 per A and $45 per B. **Maximize** **profit**.`},
+{t:"Investment",v:["X","Y"],d:"X = dollars in stocks, Y = dollars in bonds",m:1,c:[0.09,0.05],k:[["Total",[1,1],"≤",100000],["Stock share",[0.4,-0.6],"≤",0],["Bond minimum",[0,1],"≥",20000]],
+s:`An investor has **$100,000** for stocks and bonds. Stocks must be **at most** 60% of the total, and **at least** $20,000 goes to bonds. The expected **return** is 9% on stocks and 5% on bonds. **Maximize** the annual **return**. Work in dollars.`},
+{t:"Coffee blend",v:["X","Y"],d:"X = kg Arabica, Y = kg Robusta",m:0,c:[7,4],k:[["Total weight",[1,1],"=",1000],["Arabica share",[0.6,-0.4],"≥",0],["Robusta share",[-0.5,0.5],"≤",0]],
+s:`Blend **exactly** 1,000 kg of Arabica ($7/kg) and Robusta ($4/kg). The blend needs **at least** 40% Arabica and **at most** 50% Robusta. **Minimize** the **cost**.`},
+{t:"Print shop",v:["X","Y"],d:"X = posters, Y = brochures per day",m:1,c:[4,6],k:[["Printing time",[3,5],"≤",480],["Paper",[2,1],"≤",250],["Ink",[5,8],"≤",900],["Poster minimum",[1,0],"≥",40],["Brochure ratio",[-2,1],"≤",0]],
+s:`A print shop makes posters and brochures.
+|Resource|Poster|Brochure|Available per day|
+|Printing (min)|3|5|**at most** 480|
+|Paper (sheets)|2|1|**at most** 250|
+|Ink (ml)|5|8|**at most** 900|
+|**Profit** ($)|4|6||
+**At least** 40 posters per day, and brochures **no more than twice** the posters. **Maximize** daily **profit**.`},
+{t:"Advertising",v:["X","Y"],d:"X = TV spots, Y = radio spots",m:1,c:[50000,15000],k:[["Budget",[2000,500],"≤",30000],["TV minimum",[1,0],"≥",5],["Radio minimum",[0,1],"≥",10],["Total spots",[1,1],"≤",30]],
+s:`A TV spot has a **cost** of $2,000 and reaches 50,000 people. A radio spot has a **cost** of $500 and reaches 15,000. The **budget** is $30,000. Use **at least** 5 TV spots and **at least** 10 radio spots; total spots **must not exceed** 30. **Maximize** the people reached.`},
+{t:"Dog food",v:["X","Y"],d:"X = kg of G1, Y = kg of G2",m:0,c:[0.6,0.4],k:[["Total weight",[1,1],"=",1000],["Protein",[0.2,0.12],"≥",150],["Fat",[0.05,0.08],"≥",60],["Fiber",[0.1,0.04],"≤",80]],
+s:`Mix grains G1 and G2 into **exactly** 1,000 kg of dog food (data per kg).
+|Nutrient (kg)|G1|G2|Per ton|
+|Protein|0.20|0.12|**at least** 150|
+|Fat|0.05|0.08|**at least** 60|
+|Fiber|0.10|0.04|**at most** 80|
+|**Cost** ($/kg)|0.60|0.40||
+**Minimize** the **cost** of one ton.`}
+];
+const $=id=>document.getElementById(id),E=1e-6,BIG=1e7;
+let cur=0,st={};
+try{st=JSON.parse(localStorage.getItem("lpprog")||"{}")}catch(e){}
+function save(){try{localStorage.setItem("lpprog",JSON.stringify(st))}catch(e){}}
+function md(s){let o="",tb=[];const fl=()=>{if(tb.length){o+='<table class="t"><tr>'+tb[0].map(c=>"<th>"+c+"</th>").join("")+"</tr>"+tb.slice(1).map(r=>"<tr>"+r.map(c=>"<td>"+c+"</td>").join("")+"</tr>").join("")+"</table>";tb=[]}};
+s.split("\n").forEach(l=>{if(l[0]=="|")tb.push(l.slice(1,-1).split("|").map(x=>x.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")));else{fl();o+="<p>"+l.replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")+"</p>"}});fl();return o}
+function gauss(A,b){const n=b.length;A=A.map((r,i)=>r.concat(b[i]));for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;if(Math.abs(A[p][i])<1e-9)return null;[A[i],A[p]]=[A[p],A[i]];for(let r=0;r<n;r++)if(r!=i){const f=A[r][i]/A[i][i];for(let c=i;c<=n;c++)A[r][c]-=f*A[i][c]}}return A.map((r,i)=>r[n]/r[i])}
+function solve(n,max,c,rows){const L=rows.map(r=>({a:r.a,op:r.op,b:r.b}));for(let i=0;i<n;i++){const a=Array(n).fill(0);a[i]=1;L.push({a,op:"≥",b:0});L.push({a:a.slice(),op:"≤",b:BIG})}
+const ok=x=>L.every(r=>{const v=r.a.reduce((s,q,i)=>s+q*x[i],0),t=1e-6*(1+Math.abs(r.b));return r.op=="≤"?v<=r.b+t:r.op=="≥"?v>=r.b-t:Math.abs(v-r.b)<=t}),V=[];
+(function go(s,pick){if(pick.length==n){const x=gauss(pick.map(i=>L[i].a),pick.map(i=>L[i].b));if(x&&ok(x)&&!V.some(y=>y.every((q,i)=>Math.abs(q-x[i])<1e-6)))V.push(x);return}for(let i=s;i<L.length;i++)go(i+1,pick.concat(i))})(0,[]);
+if(!V.length)return{s:"infeasible"};const z=x=>x.reduce((s,q,i)=>s+q*c[i],0);let b=V[0];V.forEach(x=>{if(max?z(x)>z(b)+1e-9:z(x)<z(b)-1e-9)b=x});
+return b.some(q=>q>BIG-1)?{s:"unbounded"}:{s:"ok",x:b,z:z(b),V:V.filter(x=>x.every(q=>q<BIG-1))}}
+function nrm(a,op,b){a=a.slice();if(op=="≥"){a=a.map(q=>-q);b=-b;op="≤"}const f=a.find(q=>Math.abs(q)>E);if(f===undefined)return null;if(op=="="&&f<0){a=a.map(q=>-q);b=-b}const s=Math.max(...a.map(Math.abs));return{a:a.map(q=>q/s),op,b:b/s}}
+const same=(p,q)=>p&&q&&p.op==q.op&&p.a.every((x,i)=>Math.abs(x-q.a[i])<1e-4)&&Math.abs(p.b-q.b)<1e-4*(1+Math.abs(q.b));
+const fm=x=>(+x.toFixed(4)).toLocaleString("en-US",{maximumFractionDigits:4});
+function refRows(p){return p.k.map(k=>({a:k[1],op:k[2],b:k[3]}))}
+function render(){const p=P[cur],n=p.v.length;
+$("app").innerHTML=`<div class="card paper"><h2>Problem ${cur+1}: ${p.t}</h2>${md(p.s)}<p class="def">${p.d}</p></div>
+<div class="card"><h3>Part (a): your model</h3>
+<div class="ob"><select id="sense"><option value="1">Max</option><option value="0">Min</option></select><span>Z =</span>${p.v.map((v,i)=>`<input class="oc" type="number" step="any" inputmode="decimal" aria-label="coefficient of ${v}"><label>${v}${i<n-1?" +":""}</label>`).join("")}</div>
+<label>Constraints (blank = 0)</label><div id="rows"></div>
+<div class="acts"><button class="btn alt" id="add">Add constraint</button><button class="btn" id="ca">Check model</button></div><div class="res" id="ra"></div></div>
+${n==2?`<div class="card"><h3>Part (b): graphical solution</h3><div class="ans">${p.v.map((v,i)=>`<div><label>Optimal ${v}</label><input id="b${i}" type="number" step="any" inputmode="decimal"></div>`).join("")}<div><label>Optimal Z</label><input id="bz" type="number" step="any" inputmode="decimal"></div></div>
+<div class="acts"><button class="btn" id="cb">Check answer</button></div><div class="res" id="rb"></div></div>`:""}
+<div class="acts"><button class="btn alt" id="rv">Reveal solution</button></div><div class="res" id="rr"></div>`;
+const rows=$("rows");const addRow=()=>{const d=document.createElement("div");d.className="row";d.innerHTML=p.v.map((v,i)=>`<input class="a" type="number" step="any" inputmode="decimal" aria-label="coefficient of ${v}"><span class="lbl">${v}${i<n-1?" +":""}</span>`).join("")+`<select class="op"><option>≤</option><option>≥</option><option>=</option></select><input class="rhs" type="number" step="any" inputmode="decimal" aria-label="right-hand side"><button class="btn x" aria-label="remove constraint">×</button>`;d.querySelector(".x").onclick=()=>d.remove();rows.appendChild(d)};
+for(let i=0;i<p.k.length;i++)addRow();$("add").onclick=addRow;$("ca").onclick=checkA;$("rv").onclick=reveal;if(n==2)$("cb").onclick=checkB;nav()}
+const num=el=>el.value===""?0:parseFloat(el.value);
+function show(id,ok,html){const r=$(id);r.className="res "+(ok?"ok":"bad");r.innerHTML=html}
+function checkA(){const p=P[cur],n=p.v.length,ref=refRows(p),sense=+$("sense").value,c=[...document.querySelectorAll(".oc")].map(num);
+const S=[...document.querySelectorAll("#rows .row")].map(r=>({a:[...r.querySelectorAll("input.a")].map(num),op:r.querySelector(".op").value,b:num(r.querySelector(".rhs"))})).filter(r=>r.a.some(q=>q!=0));
+const msgs=[];let objOk=sense==p.m&&c.every((q,i)=>Math.abs(q-p.c[i])<1e-6);
+if(sense!=p.m)msgs.push("Check Max/Min: look for the words profit, cost, maximize and minimize.");else if(!objOk)msgs.push("The objective coefficients do not match the problem data.");
+const used=Array(S.length).fill(false),N=S.map(r=>nrm(r.a,r.op,r.b)),miss=[];
+ref.forEach((r,j)=>{const q=nrm(r.a,r.op,r.b);const i=N.findIndex((x,i)=>!used[i]&&same(x,q));if(i<0)miss.push(p.k[j][0]);else used[i]=true});
+const extra=used.filter(u=>!u).length;
+if(miss.length)msgs.push("Missing or wrong: "+miss.join(", ")+". Check the direction (≤, ≥, =) and the numbers.");
+if(extra)msgs.push(extra+" of your constraints do not match any expected one.");
+const mine=S.length?solve(n,sense==1,c,S):{s:"infeasible"},R=solve(n,p.m==1,p.c,refRows(p)),sameOpt=mine.s=="ok"&&Math.abs(mine.z-R.z)<=1e-4*(1+Math.abs(R.z));
+const full=objOk&&!miss.length&&!extra;
+if(full){st[cur]=Object.assign(st[cur]||{},{a:1});save();show("ra",true,"<b>Correct.</b> Your model matches.");nav();return}
+if(objOk&&sameOpt){st[cur]=Object.assign(st[cur]||{},{a:1});save();show("ra",true,"<b>Accepted.</b> Your model reaches the same optimum, but some constraints differ from the expected form (equivalent or redundant).<ul>"+msgs.map(m=>"<li>"+m+"</li>").join("")+"</ul>");nav();return}
+show("ra",false,"<b>Not yet.</b><ul>"+msgs.map(m=>"<li>"+m+"</li>").join("")+"</ul>"+(mine.s!="ok"?"<p>Your model is "+mine.s+".</p>":""))}
+function checkB(){const p=P[cur],R=solve(2,p.m==1,p.c,refRows(p)),got=[$("b0"),$("b1"),$("bz")].map(e=>e.value===""?NaN:parseFloat(e.value)),want=[R.x[0],R.x[1],R.z];
+const okv=got.map((g,i)=>Math.abs(g-want[i])<=Math.max(0.01,1e-3*Math.abs(want[i]))),names=[p.v[0],p.v[1],"Z"];
+if(okv.every(Boolean)){st[cur]=Object.assign(st[cur]||{},{b:1});save();show("rb",true,"<b>Correct.</b> Optimal point and value match.");nav()}
+else show("rb",false,"<b>Not yet.</b> Check: "+names.filter((_,i)=>!okv[i]).join(", ")+". Tip: evaluate Z at every corner point of the feasible region.")}
+function reveal(){const p=P[cur],n=p.v.length,R=solve(n,p.m==1,p.c,refRows(p));
+let t=(p.m?"Max":"Min")+" Z = "+p.c.map((q,i)=>fm(q)+p.v[i]).join(" + ")+"\n"+p.k.map(k=>k[1].map((q,i)=>q?fm(q)+p.v[i]:"").filter(Boolean).join(" + ")+" "+k[2]+" "+fm(k[3])+"   ("+k[0]+")").join("\n")+"\n"+p.v.join(", ")+" ≥ 0\n\nOptimal: "+p.v.map((v,i)=>v+" = "+fm(R.x[i])).join(", ")+", Z = "+fm(R.z);
+if(n==2)t+="\nCorner points: "+R.V.map(x=>"("+fm(x[0])+", "+fm(x[1])+")").join(", ");
+show("rr",true,'<div class="rev"></div>');$("rr").firstChild.textContent=t}
+function nav(){$("nav").innerHTML="";let done=0;P.forEach((p,i)=>{const s=st[i]||{},full=s.a&&(p.v.length==3||s.b);if(full)done++;const b=document.createElement("button");b.textContent=i+1;b.className=(i==cur?"cur ":"")+(full?"done":s.a||s.b?"half":"");b.setAttribute("aria-label","Problem "+(i+1));b.onclick=()=>{cur=i;render()};$("nav").appendChild(b)});$("score").textContent=done+" of 20 solved";}
+$("reset").onclick=()=>{if(confirm("Clear all progress?")){st={};save();render()}};
+render();
+</script>
+</body>
+</html>
